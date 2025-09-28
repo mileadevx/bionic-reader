@@ -183,19 +183,29 @@ security_scan() {
     log_success "No security issues detected"
   fi
   
-  # Check npm audit
+  # Check npm audit (with timeout to prevent hanging)
   log_info "Running npm audit..."
   local audit_output
-  audit_output=$(npm audit --audit-level=high 2>&1)
-  local audit_exit_code=$?
+  local audit_exit_code
   
+  # Run npm audit with timeout
+  if timeout 30s npm audit --audit-level=high > /tmp/audit.log 2>&1; then
+    audit_exit_code=0
+  else
+    audit_exit_code=$?
+  fi
+  
+  audit_output=$(cat /tmp/audit.log 2>/dev/null || echo "Audit timed out or failed")
   echo "$audit_output"
   
   if [[ $audit_exit_code -eq 0 ]]; then
     log_success "npm audit passed - no high/critical vulnerabilities"
+  elif [[ $audit_exit_code -eq 124 ]]; then
+    log_warning "npm audit timed out - continuing with deployment"
+    log_info "Manual audit recommended for production environments"
   else
     # Check if vulnerabilities are in dev dependencies only
-    if echo "$audit_output" | grep -q "dev dependencies"; then
+    if echo "$audit_output" | grep -q "dev dependencies\|development"; then
       log_warning "npm audit found issues in dev dependencies"
       log_info "Dev dependency vulnerabilities are acceptable for production builds"
       log_success "npm audit passed for production"

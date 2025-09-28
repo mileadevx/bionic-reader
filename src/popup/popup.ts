@@ -98,7 +98,7 @@ class PopupController {
     const colorSchemeSelect = document.getElementById('color-scheme') as HTMLSelectElement;
     colorSchemeSelect?.addEventListener('change', (e) => {
       const target = e.target as HTMLSelectElement;
-      this.updateSetting('colorScheme', target.value as any);
+      this.updateSetting('colorScheme', target.value as 'light' | 'dark' | 'auto');
     });
 
     // Font size slider

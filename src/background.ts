@@ -1,6 +1,7 @@
 import { StorageManager } from './utils/storage.js';
 import { Logger } from './utils/logger.js';
 import { SecurityManager } from './utils/security.js';
+import type { ReadingStats } from './types/index.js';
 
 class BackgroundService {
   private storage = StorageManager.getInstance();
@@ -44,10 +45,12 @@ class BackgroundService {
     });
 
     // Handle messages from content scripts and popup
-    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-      this.handleMessage(message, sender, sendResponse);
-      return true; // Keep message channel open for async response
-    });
+    chrome.runtime.onMessage.addListener(
+      (message: { type: string; [key: string]: unknown }, sender, sendResponse) => {
+        this.handleMessage(message, sender, sendResponse);
+        return true; // Keep message channel open for async response
+      }
+    );
 
     // Handle tab removal
     chrome.tabs.onRemoved.addListener((tabId) => {
@@ -125,9 +128,9 @@ class BackgroundService {
   }
 
   private async handleMessage(
-    message: any,
+    message: { type: string; [key: string]: unknown },
     sender: chrome.runtime.MessageSender,
-    sendResponse: (response?: any) => void
+    sendResponse: (response?: { [key: string]: unknown }) => void
   ): Promise<void> {
     try {
       // Validate message origin and rate limit
@@ -172,7 +175,7 @@ class BackgroundService {
           break;
 
         case 'UPDATE_STATS':
-          await this.storage.updateReadingStats(message.stats);
+          await this.storage.updateReadingStats(message.stats as Partial<ReadingStats>);
           sendResponse({ success: true });
           break;
 

@@ -40,7 +40,7 @@ class ContentScript {
         // Setup message listener with error handling
         chrome.runtime.onMessage.addListener(
           this.errorHandler.wrapFunction(
-            (message, sender, sendResponse) => {
+            (message: { type: string; [key: string]: unknown }, sender, sendResponse) => {
               this.handleMessage(message, sender, sendResponse);
               return true;
             },
@@ -49,7 +49,9 @@ class ContentScript {
         );
 
         // Check if we should auto-apply
-        const tabState = await chrome.runtime.sendMessage({ type: 'GET_TAB_STATE' });
+        const tabState = (await chrome.runtime.sendMessage({ type: 'GET_TAB_STATE' })) as {
+          isActive?: boolean;
+        };
         if (tabState?.isActive) {
           await this.applyBionicReading();
         }
@@ -64,9 +66,9 @@ class ContentScript {
   }
 
   private async handleMessage(
-    message: any,
+    message: { type: string; [key: string]: unknown },
     _sender: chrome.runtime.MessageSender,
-    sendResponse: (response?: any) => void
+    sendResponse: (response?: { [key: string]: unknown }) => void
   ): Promise<void> {
     try {
       switch (message.type) {
@@ -81,7 +83,7 @@ class ContentScript {
           break;
 
         case 'SETTINGS_UPDATED':
-          await this.updateSettings(message.settings);
+          await this.updateSettings(message.settings as BionicSettings);
           sendResponse({ success: true });
           break;
 
