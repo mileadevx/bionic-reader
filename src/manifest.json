@@ -53,13 +53,13 @@
     },
     "increase-intensity": {
       "suggested_key": {
-        "default": "Ctrl+Shift+Plus"
+        "default": "Ctrl+Shift+Period"
       },
       "description": "Increase bionic reading intensity"
     },
     "decrease-intensity": {
       "suggested_key": {
-        "default": "Ctrl+Shift+Minus"
+        "default": "Ctrl+Shift+Comma"
       },
       "description": "Decrease bionic reading intensity"
     }
