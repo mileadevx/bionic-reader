@@ -11,7 +11,7 @@
     "optimize": "node scripts/build-optimization.js",
     "test": "vitest",
     "test:ui": "vitest --ui",
-    "test:coverage": "vitest --coverage --reporter=verbose",
+    "test:coverage": "vitest --coverage --reporter=verbose --run",
     "lint": "eslint src --ext .ts,.js",
     "lint:fix": "eslint src --ext .ts,.js --fix",
     "format": "prettier --write \"src/**/*.{ts,html,css}\"",

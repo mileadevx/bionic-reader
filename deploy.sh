@@ -285,10 +285,10 @@ run_tests() {
   
   # Test coverage check (optional)
   log_info "Checking test coverage..."
-  if npm run test:coverage 2>/dev/null; then
+  if timeout 60s npm run test:coverage 2>/dev/null; then
     log_success "Test coverage check passed"
   else
-    log_warning "Test coverage check failed or coverage tools not installed"
+    log_warning "Test coverage check failed, timed out, or coverage tools not installed"
     log_info "Skipping coverage check - not critical for deployment"
   fi
 }
