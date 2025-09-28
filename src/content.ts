@@ -1,75 +1,39 @@
 import { TextProcessor } from './utils/text-processor.js';
-import { StorageManager } from './utils/storage.js';
-import { Logger } from './utils/logger.js';
-import { ErrorHandler, ExtensionError, ErrorSeverity } from './utils/error-handler.js';
-import { SecurityManager } from './utils/security.js';
-import type { BionicSettings } from './types/index.js';
 
 class ContentScript {
   private processor: TextProcessor | null = null;
-  private storage = StorageManager.getInstance();
-  private logger = Logger.getInstance();
-  private errorHandler = ErrorHandler.getInstance();
-  private security = SecurityManager.getInstance();
   private isActive = false;
-  private startTime: number | null = null;
-  private wordCount = 0;
+  private originalContent = new Map<Element, string>();
 
   constructor() {
-    this.logger.info('ContentScript', 'Initializing content script', { url: window.location.href });
     this.initialize();
   }
 
   private async initialize(): Promise<void> {
-    await this.errorHandler.handleAsync(
-      async () => {
-        // Validate security context
-        if (!this.security.validateContext()) {
-          throw new ExtensionError(
-            'Invalid security context',
-            ErrorSeverity.HIGH,
-            { component: 'ContentScript', action: 'initialize' },
-            false
-          );
-        }
+    try {
+      // Load settings
+      const settings = await chrome.storage.sync.get(['intensity', 'autoApply']);
+      this.processor = new TextProcessor({
+        intensity: settings.intensity || 50,
+        algorithm: '- 0 1 1 2 0.4'
+      });
 
-        // Load settings and create processor
-        const settings = await this.storage.getSettings();
-        this.processor = new TextProcessor(settings);
+      // Setup message listener
+      chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        this.handleMessage(message, sender, sendResponse);
+        return true;
+      });
 
-        // Setup message listener with error handling
-        chrome.runtime.onMessage.addListener(
-          this.errorHandler.wrapFunction(
-            (message: { type: string; [key: string]: unknown }, sender, sendResponse) => {
-              this.handleMessage(message, sender, sendResponse);
-              return true;
-            },
-            { component: 'ContentScript', action: 'messageListener' }
-          )
-        );
-
-        // Check if we should auto-apply
-        const tabState = (await chrome.runtime.sendMessage({ type: 'GET_TAB_STATE' })) as {
-          isActive?: boolean;
-        };
-        if (tabState?.isActive) {
-          await this.applyBionicReading();
-        }
-
-        // Setup performance monitoring
-        this.setupPerformanceMonitoring();
-
-        this.logger.info('ContentScript', 'Content script initialized successfully');
-      },
-      { component: 'ContentScript', action: 'initialize' }
-    );
+      // Auto-apply if enabled
+      if (settings.autoApply) {
+        await this.applyBionicReading();
+      }
+    } catch (error) {
+      console.error('Failed to initialize content script:', error);
+    }
   }
 
-  private async handleMessage(
-    message: { type: string; [key: string]: unknown },
-    _sender: chrome.runtime.MessageSender,
-    sendResponse: (response?: { [key: string]: unknown }) => void
-  ): Promise<void> {
+  private async handleMessage(message: any, sender: any, sendResponse: any): Promise<void> {
     try {
       switch (message.type) {
         case 'APPLY_BIONIC':
@@ -83,164 +47,119 @@ class ContentScript {
           break;
 
         case 'SETTINGS_UPDATED':
-          await this.updateSettings(message.settings as BionicSettings);
+          await this.updateSettings(message.settings);
           sendResponse({ success: true });
           break;
 
         case 'GET_PAGE_INFO':
-          const info = this.getPageInfo();
-          sendResponse(info);
+          const wordCount = this.getWordCount();
+          sendResponse({ wordCount });
           break;
 
         default:
-          console.warn('Unknown message type:', message.type);
+          sendResponse({ error: 'Unknown message type' });
       }
     } catch (error) {
-      console.error('Failed to handle message:', error);
-      sendResponse({ error: (error as Error).message });
+      console.error('Error handling message:', error);
+      sendResponse({ error: error.message });
     }
   }
 
   private async applyBionicReading(): Promise<void> {
-    if (this.isActive || !this.processor) {
-      return;
-    }
+    if (this.isActive || !this.processor) return;
 
     try {
+      const textElements = this.getTextElements();
+      
+      for (const element of textElements) {
+        if (!this.originalContent.has(element)) {
+          this.originalContent.set(element, element.innerHTML);
+        }
+        
+        const processedText = this.processor.processText(element.textContent || '');
+        element.innerHTML = processedText;
+      }
+      
       this.isActive = true;
-      this.startTime = Date.now();
-      this.wordCount = this.countWords();
-
-      // Apply bionic reading with performance monitoring
-      const startProcessing = performance.now();
-      this.processor.processPage();
-      const processingTime = performance.now() - startProcessing;
-
-      console.log(`Bionic reading applied in ${processingTime.toFixed(2)}ms`);
-
-      // Update reading stats
-      await this.updateReadingStats();
     } catch (error) {
       console.error('Failed to apply bionic reading:', error);
-      this.isActive = false;
     }
   }
 
   private removeBionicReading(): void {
-    if (!this.isActive || !this.processor) {
-      return;
-    }
+    if (!this.isActive) return;
 
     try {
-      this.processor.revertPage();
-      this.isActive = false;
-
-      // Record session time
-      if (this.startTime) {
-        const sessionTime = Date.now() - this.startTime;
-        this.recordSession(sessionTime);
+      for (const [element, originalContent] of this.originalContent) {
+        element.innerHTML = originalContent;
       }
+      
+      this.originalContent.clear();
+      this.isActive = false;
     } catch (error) {
       console.error('Failed to remove bionic reading:', error);
     }
   }
 
-  private async updateSettings(newSettings: BionicSettings): Promise<void> {
-    if (!this.processor) {
-      return;
-    }
+  private async updateSettings(settings: any): Promise<void> {
+    if (!this.processor) return;
 
     try {
-      this.processor.updateSettings(newSettings);
+      // Update processor settings
+      if (settings.intensity !== undefined) {
+        this.processor.updateConfig({ intensity: settings.intensity });
+      }
 
-      // Re-apply if currently active
+      // Re-apply if active
       if (this.isActive) {
-        this.processor.revertPage();
-        this.processor.processPage();
+        this.removeBionicReading();
+        await this.applyBionicReading();
       }
     } catch (error) {
       console.error('Failed to update settings:', error);
     }
   }
 
-  private getPageInfo(): any {
-    return {
-      url: window.location.href,
-      title: document.title,
-      wordCount: this.countWords(),
-      isActive: this.isActive,
-      readingTime: this.estimateReadingTime(),
-      language: document.documentElement.lang || 'en',
-    };
+  private getTextElements(): Element[] {
+    const selectors = [
+      'p', 'div', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+      'li', 'td', 'th', 'blockquote', 'article', 'section'
+    ];
+    
+    const elements: Element[] = [];
+    
+    for (const selector of selectors) {
+      const found = document.querySelectorAll(selector);
+      for (const element of found) {
+        if (this.isValidTextElement(element)) {
+          elements.push(element);
+        }
+      }
+    }
+    
+    return elements;
   }
 
-  private countWords(): number {
+  private isValidTextElement(element: Element): boolean {
+    const text = element.textContent?.trim() || '';
+    if (text.length < 10) return false;
+    
+    // Skip if already processed
+    if (element.querySelector('.bionic-highlight')) return false;
+    
+    // Skip if contains mostly non-text content
+    const childElements = element.children.length;
+    const textLength = text.length;
+    if (childElements > 0 && textLength / childElements < 20) return false;
+    
+    return true;
+  }
+
+  private getWordCount(): number {
     const text = document.body.textContent || '';
-    return text
-      .trim()
-      .split(/\s+/)
-      .filter((word) => word.length > 0).length;
-  }
-
-  private estimateReadingTime(): number {
-    const wordsPerMinute = 200; // Average reading speed
-    return Math.ceil(this.wordCount / wordsPerMinute);
-  }
-
-  private async updateReadingStats(): Promise<void> {
-    try {
-      await chrome.runtime.sendMessage({
-        type: 'UPDATE_STATS',
-        stats: {
-          pagesRead: 1,
-          wordsProcessed: this.wordCount,
-        },
-      });
-    } catch (error) {
-      console.error('Failed to update reading stats:', error);
-    }
-  }
-
-  private async recordSession(sessionTime: number): Promise<void> {
-    try {
-      const readingSpeed = this.wordCount / (sessionTime / 60000); // words per minute
-
-      await chrome.runtime.sendMessage({
-        type: 'UPDATE_STATS',
-        stats: {
-          timeSpent: sessionTime,
-          averageReadingSpeed: readingSpeed,
-        },
-      });
-    } catch (error) {
-      console.error('Failed to record session:', error);
-    }
-  }
-
-  private setupPerformanceMonitoring(): void {
-    // Monitor page visibility changes
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.isActive && this.startTime) {
-        const sessionTime = Date.now() - this.startTime;
-        this.recordSession(sessionTime);
-      } else if (!document.hidden && this.isActive) {
-        this.startTime = Date.now();
-      }
-    });
-
-    // Monitor page unload
-    window.addEventListener('beforeunload', () => {
-      if (this.isActive && this.startTime) {
-        const sessionTime = Date.now() - this.startTime;
-        this.recordSession(sessionTime);
-      }
-    });
+    return text.trim().split(/\s+/).length;
   }
 }
 
-// Initialize content script when DOM is ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => new ContentScript());
-} else {
-  new ContentScript();
-}
+// Initialize content script
+new ContentScript();
