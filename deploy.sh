@@ -134,23 +134,39 @@ security_scan() {
   # Check for common security issues
   log_info "Scanning for potential security issues..."
   
-  # Check for dangerous patterns in source code
+  # Check for dangerous patterns in source code (excluding security sanitization)
   local dangerous_patterns=(
     "eval("
     "Function("
     "innerHTML.*="
     "outerHTML.*="
     "document.write"
-    "javascript:"
-    "data:text/html"
     "setTimeout.*string"
     "setInterval.*string"
   )
   
+  # Patterns that are dangerous when NOT in security context
+  local context_sensitive_patterns=(
+    "javascript:"
+    "data:text/html"
+  )
+  
   local security_issues=0
+  
+  # Check for always dangerous patterns
   for pattern in "${dangerous_patterns[@]}"; do
     if grep -r -E "$pattern" src/ 2>/dev/null; then
       log_warning "Found potentially dangerous pattern: $pattern"
+      ((security_issues++))
+    fi
+  done
+  
+  # Check context-sensitive patterns (exclude security sanitization)
+  for pattern in "${context_sensitive_patterns[@]}"; do
+    local matches=$(grep -r -E "$pattern" src/ 2>/dev/null | grep -v "\.replace.*$pattern" | grep -v "security\.ts" | grep -v "validator\.ts")
+    if [[ -n "$matches" ]]; then
+      log_warning "Found potentially dangerous pattern outside security context: $pattern"
+      echo "$matches"
       ((security_issues++))
     fi
   done

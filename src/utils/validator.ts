@@ -95,9 +95,9 @@ export class Validator {
       throw new ValidationError(`${fieldName} is too long (max 1000 characters)`, fieldName);
     }
 
-    // Remove dangerous CSS patterns
+    // Remove dangerous CSS patterns - SECURITY VALIDATION
     const dangerous = [
-      /javascript:/gi,
+      /javascript:/gi, // SECURITY: Block javascript: URLs in CSS
       /expression\s*\(/gi,
       /behavior\s*:/gi,
       /@import/gi,

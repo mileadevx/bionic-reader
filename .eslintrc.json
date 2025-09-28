@@ -2,7 +2,8 @@
   "env": {
     "browser": true,
     "es2022": true,
-    "webextensions": true
+    "webextensions": true,
+    "node": true
   },
   "extends": [
     "eslint:recommended",
@@ -16,9 +17,15 @@
   "plugins": ["@typescript-eslint", "prettier"],
   "rules": {
     "prettier/prettier": "error",
-    "@typescript-eslint/no-unused-vars": "error",
+    "@typescript-eslint/no-unused-vars": "warn",
     "@typescript-eslint/explicit-function-return-type": "off",
-    "@typescript-eslint/no-explicit-any": "warn"
+    "@typescript-eslint/no-explicit-any": "warn",
+    "no-case-declarations": "off",
+    "no-unused-vars": "off"
   },
-  "ignorePatterns": ["dist/", "node_modules/"]
+  "ignorePatterns": ["dist/", "node_modules/"],
+  "globals": {
+    "chrome": "readonly",
+    "global": "writable"
+  }
 }

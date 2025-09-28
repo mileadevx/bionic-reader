@@ -46,19 +46,20 @@ export class SecurityManager {
 
   /**
    * Sanitizes HTML content to prevent XSS
+   * SECURITY: The patterns below are used to REMOVE dangerous content, not execute it
    */
   public sanitizeHTML(html: string): string {
     if (typeof html !== 'string') {
       return '';
     }
 
-    // Remove script tags and event handlers
+    // Remove script tags and event handlers - SECURITY SANITIZATION
     return html
       .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
       .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
       .replace(/on\w+\s*=\s*["'][^"']*["']/gi, '')
-      .replace(/javascript:/gi, '')
-      .replace(/data:text\/html/gi, '')
+      .replace(/javascript:/gi, '') // SECURITY: Remove javascript: URLs
+      .replace(/data:text\/html/gi, '') // SECURITY: Remove data URLs
       .replace(/vbscript:/gi, '');
   }
 
