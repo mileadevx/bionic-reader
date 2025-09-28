@@ -1,63 +1,169 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
   <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bionic Reader Enhanced</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
 
   <body>
     <div class="header">
-      <h2 class="header_logo">Bionify</h2>
+      <h2 class="header-logo">Bionic Reader Enhanced</h2>
     </div>
-    <div class="button-container">
-      <button id="applyButton">&#128214; Toggle Bionify</button>
-    </div>
-    <div class="button-container">
-      <button id="autoButton">Toggle Auto</button>
-    </div>
-    <div class="div-group">
-      <div class="small-group">
-        <div class="label">Exclude URL</div>
-        <input type="text" id="excludePattern" name="highlight" />
-        <div class="button-container">
-          <button id="excludePageButton">Add Pattern</button>
-        </div>
-        <div class="label">Highlighted Styles</div>
-        <input type="text" id="highlight-input" name="highlight" />
-      </div>
-      <div class="small-group">
-        <div class="label">Unhighlighted Styles</div>
-        <input type="text" id="rest-input" name="rest" />
-      </div>
-      <div class="small-group">
-        <div class="label">
-          Highlight Algorithm
-          <a
-            href="https://github.com/Cveinnt/bionify#algorithm-specification"
-            target="_blank"
-            ><b>(?)</b></a
-          >
-        </div>
-        <input type="text" id="algorithmInput" name="algorithm" />
-      </div>
-      <div class="button-container">
-        <button id="restore-button">Restore Default</button>
+
+    <!-- Main Controls -->
+    <div class="section">
+      <button id="toggle-btn" class="btn-primary">⚪ Enable Bionic Reading</button>
+
+      <div class="control-group">
+        <label class="toggle-label">
+          <input type="checkbox" id="auto-toggle" />
+          <span class="toggle-slider"></span>
+          Auto-apply to new pages
+        </label>
       </div>
     </div>
 
-    <!-- <a href="https//www.github.com/Cveinnt"
-      ><p style="text-align: center">GitHub</p></a
-    > -->
-    <div class="small-group">
-      <iframe
-        src="https://ghbtns.com/github-btn.html?user=cveinnt&repo=bionify&type=star&count=true"
-        frameborder="0"
-        scrolling="0"
-        width="150"
-        height="20"
-        title="Stars"
-      ></iframe>
+    <!-- Quick Settings -->
+    <div class="section">
+      <h3>Quick Settings</h3>
+
+      <div class="control-group">
+        <label>Reading Intensity: <span id="intensity-value">50%</span></label>
+        <input type="range" id="intensity-slider" min="0" max="100" value="50" class="slider" />
+      </div>
+
+      <div class="control-group">
+        <label>Reading Speed:</label>
+        <select id="reading-speed" class="select">
+          <option value="slow">Slow</option>
+          <option value="medium" selected>Medium</option>
+          <option value="fast">Fast</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Color Scheme:</label>
+        <select id="color-scheme" class="select">
+          <option value="default" selected>Default</option>
+          <option value="dark">Dark</option>
+          <option value="high-contrast">High Contrast</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Font Size: <span id="font-size-value">16px</span></label>
+        <input type="range" id="font-size-slider" min="12" max="24" value="16" class="slider" />
+      </div>
     </div>
 
-    <script src="popup.js" type="module"></script>
+    <!-- Page Info -->
+    <div class="section">
+      <h3>Current Page</h3>
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="info-label">Title:</span>
+          <span id="page-title" class="info-value">Loading...</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Words:</span>
+          <span id="page-words" class="info-value">-</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Est. Time:</span>
+          <span id="reading-time" class="info-value">-</span>
+        </div>
+      </div>
+      <button id="exclude-site-btn" class="btn-secondary">❌ Exclude Site</button>
+    </div>
+
+    <!-- Reading Stats -->
+    <div class="section">
+      <h3>Reading Stats</h3>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <span class="stat-value" id="pages-read">0</span>
+          <span class="stat-label">Pages Read</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="words-processed">0</span>
+          <span class="stat-label">Words Processed</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="time-spent">0m</span>
+          <span class="stat-label">Time Spent</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="reading-speed">0 WPM</span>
+          <span class="stat-label">Avg Speed</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Advanced Settings -->
+    <div class="section">
+      <button id="advanced-btn" class="btn-text">🔽 Show Advanced Settings</button>
+
+      <div id="advanced-settings" style="display: none">
+        <div class="control-group">
+          <label>Highlight Algorithm:</label>
+          <input type="text" id="algorithm-input" class="input" placeholder="- 0 1 1 2 0.4" />
+          <small class="help-text">
+            Format: [+/-] [sizes...] [ratio].
+            <a
+              href="https://github.com/d37atm/bionic-reader#algorithm-specification"
+              target="_blank"
+              >Learn more</a
+            >
+          </small>
+        </div>
+
+        <div class="control-group">
+          <label>Highlight Style:</label>
+          <textarea
+            id="highlight-style"
+            class="textarea"
+            rows="2"
+            placeholder="font-weight: 700; color: #2563eb;"
+          ></textarea>
+        </div>
+
+        <div class="control-group">
+          <label>Rest Style:</label>
+          <textarea
+            id="rest-style"
+            class="textarea"
+            rows="2"
+            placeholder="opacity: 0.7; color: #64748b;"
+          ></textarea>
+        </div>
+
+        <div class="button-group">
+          <button id="reset-btn" class="btn-secondary">🔄 Reset to Default</button>
+          <button id="export-btn" class="btn-secondary">📤 Export Settings</button>
+          <button id="import-btn" class="btn-secondary">📥 Import Settings</button>
+          <input type="file" id="import-file" accept=".json" style="display: none" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <div class="github-link">
+        <a
+          href="https://github.com/d37atm/bionic-reader"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="github-star-link"
+        >
+          ⭐ Star on GitHub
+        </a>
+      </div>
+    </div>
+
+    <script src="../popup.js" type="module"></script>
   </body>
 </html>

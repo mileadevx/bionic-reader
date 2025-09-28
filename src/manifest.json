@@ -1,0 +1,76 @@
+{
+  "name": "Bionic Reader Enhanced",
+  "description": "Advanced bionic reading extension with enhanced features, performance optimizations, and customizable algorithms",
+  "version": "1.0.0",
+  "manifest_version": 3,
+  "icons": {
+    "16": "icons/favicon-16.png",
+    "32": "icons/favicon-32.png",
+    "48": "icons/favicon-48.png",
+    "128": "icons/favicon-128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "contextMenus"
+  ],
+  "optional_permissions": [
+    "tabs",
+    "notifications"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Bionic Reader Enhanced"
+  },
+  "commands": {
+    "toggle-bionify": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+B"
+      },
+      "description": "Toggle bionic reading on current page"
+    },
+    "toggle-auto-bionify": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+A"
+      },
+      "description": "Toggle auto bionic reading"
+    },
+    "increase-intensity": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Plus"
+      },
+      "description": "Increase bionic reading intensity"
+    },
+    "decrease-intensity": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Minus"
+      },
+      "description": "Decrease bionic reading intensity"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: chrome-extension:; font-src 'self'; connect-src 'none'; media-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none';"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
